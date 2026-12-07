@@ -4,7 +4,7 @@ Conexão e cuidado em cada etapa: preparação e FIV, gravidez e cuidados após 
 
 Implementação original. Pregnancy+ e BabyNest são referências de produto; nenhum código, texto ou modelo desses aplicativos foi incorporado.
 
-## Versão atual — 0.2
+## Versão atual — 0.3
 
 Protótipo web responsivo em português, para validar a experiência no navegador do computador e do celular. **Não é ainda um aplicativo nativo nem um produto clínico pronto para uso.**
 
@@ -19,6 +19,9 @@ Protótipo web responsivo em português, para validar a experiência no navegado
 - Persistência no navegador com recuperação de dados inválidos e aviso quando o armazenamento falha.
 - Cena 3D interativa em Three.js com rotação, zoom, destaque, isolamento de estruturas e corte esquemático do endométrio. Botões permitem exploração por teclado. A renderização ocorre sob demanda e o módulo 3D é carregado separadamente.
 - Estudo visual geométrico do bebê. **Não tem fidelidade anatômica, não varia por semana e não deve ser interpretado clinicamente.**
+- Cadastro e login opcionais via Neon Auth. As cópias locais ficam separadas por conta.
+- Backup manual no Neon: salvar, consultar e carregar a cópia da conta. A API valida o token e usa revisões para impedir sobrescrita silenciosa por outro dispositivo.
+- O histórico do modo local só é copiado para o espaço da conta por ação explícita. Copiar não envia: ainda é preciso clicar em **Salvar na conta**.
 
 ### Executar
 
@@ -30,6 +33,10 @@ npm run dev
 ```
 
 Abra `http://localhost:3000`. Para gerar a versão estática: `npm run build`. Para servi-la localmente: `npm run preview`.
+
+Para desenvolver com contas, copie `.env.example` para `.env.local` e configure a branch de desenvolvimento. Execute `npm run dev:api` em outro terminal. O Vite encaminha `/api` para essa API local na porta 3002. Em ambientes que exigem proxy HTTP, execute o servidor com a opção Node `--use-env-proxy`, preservando as variáveis de rede fornecidas pelo ambiente.
+
+Na Vercel, `api/state.ts` vira uma função nativa. Aplique [a migração SQL](db/001_account_state.sql) primeiro numa branch de testes e só depois na branch pretendida. Configure `DATABASE_URL` como segredo **somente de servidor** e `NEON_AUTH_BASE_URL` no mesmo ambiente; apenas `VITE_NEON_AUTH_URL` é público. As três variáveis devem apontar para a mesma branch Neon. Autorize as origens exatas da aplicação no Neon Auth. Nunca publique `.env.local` ou uma URL de banco com prefixo `VITE_`.
 
 ### Verificações
 
@@ -43,7 +50,11 @@ Os testes de navegador usam `/usr/bin/chromium` quando presente. Em outra máqui
 
 ### Dados e limitações
 
-Explore com **dados fictícios**. Os registros ficam no `localStorage` deste navegador, sem criptografia fornecida pelo app, autenticação, backup ou sincronização. Limpar os dados do navegador remove o histórico. As exportações contêm o que foi registrado e precisam ser guardadas com cuidado.
+Explore com **dados fictícios**. As cópias locais ficam no `localStorage`, sem criptografia fornecida pelo app. Limpar os dados do navegador remove essas cópias. Somente registros explicitamente salvos na conta têm uma cópia no Neon. As exportações contêm o que foi registrado e precisam ser guardadas com cuidado.
+
+No modo local, não há backup automático. Ao entrar, o espaço da conta começa com sua própria cópia local. Use **Carregar da conta** para recuperar um backup em outro dispositivo e **Salvar na conta** para gravar mudanças. A gravação é manual, não uma sincronização em tempo real. Se a revisão divergir, exporte a cópia local antes de carregar a versão do servidor. Apagar dados pelo histórico limpa apenas a cópia do navegador; para substituir o backup por uma cópia vazia, grave essa versão na conta. Não há exclusão da identidade nesta entrega.
+
+O cadastro/login usa a configuração existente do Neon. O ambiente inicial usa SMTP compartilhado e não exige verificação de email. Recuperação de senha, remetente próprio, política de retenção e revisão de proteção de dados ainda precisam ser concluídos antes de uso com dados reais. A tela `/auth/reset-password` informa esse limite; ela não envia emails nem redefine senhas. Navegadores que bloqueiam cookies de terceiros podem impedir a sessão entre a aplicação e o domínio Neon; ainda não há proxy de autenticação para esse caso.
 
 Medicamentos são registros de prescrições externas; não há cálculo de dose, prescrição ou lembretes nesta versão. Mamadas e sono podem ser registrados manualmente ou com cronômetro. Os tempos usam o relógio do dispositivo; alterar esse relógio pode afetar a contagem. O protótipo é de uso em uma aba, sem coordenação entre abas simultâneas. Não há diagnóstico, avaliação de implantação, cálculo de probabilidade de gravidez ou transições automáticas.
 

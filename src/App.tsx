@@ -30,6 +30,8 @@ import {
 const Scene = lazy(() => import("./Scene"));
 import CareFields, { careFromForm } from "./CareFields";
 import CarePanel from "./CarePanel";
+import CloudPanel from "./CloudPanel";
+import type { AccountUser } from "./auth";
 import {
   careSummary,
   timerRecord,
@@ -338,10 +340,17 @@ function SettingsForm({
   );
 }
 
-export default function App() {
+export default function App({
+  user = null,
+  onAccount,
+}: {
+  user?: AccountUser | null;
+  onAccount?: () => void;
+}) {
+  const storageKey = user ? `elo.account.${user.id}.v2` : STORAGE_KEY;
   const [store, setStore] = useState(() => {
     try {
-      return readStore(localStorage.getItem(STORAGE_KEY));
+      return readStore(localStorage.getItem(storageKey));
     } catch {
       return initialStore();
     }
@@ -360,7 +369,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      localStorage.setItem(storageKey, JSON.stringify(store));
       setStorageError(false);
     } catch {
       setStorageError(true);
@@ -558,7 +567,7 @@ export default function App() {
           >
             <Settings2 size={19} /> Meu momento
           </button>
-          <span className="prototype-label">Elo · protótipo 0.2</span>
+          <span className="prototype-label">Elo · protótipo 0.3</span>
         </div>
       </aside>
       {menuOpen && (
@@ -583,6 +592,11 @@ export default function App() {
             <strong>{phases.find((p) => p.id === phase)!.label}</strong>
           </div>
           <div className="topbar-right">
+            {onAccount && (
+              <button className="text-button" onClick={onAccount}>
+                {user ? "Minha conta" : "Entrar / Criar conta"}
+              </button>
+            )}
             <span className="private-label">
               <ShieldCheck size={15} /> Seu espaço pessoal
             </span>
@@ -639,8 +653,11 @@ export default function App() {
           <div className="prototype-banner">
             <ShieldCheck size={17} />
             <span>
-              Protótipo para explorar com dados fictícios. Registros ficam neste
-              navegador; ainda não há conta, backup ou integração com clínicas.
+              Protótipo para explorar com dados fictícios.{" "}
+              {user
+                ? "A cópia deste navegador é separada por conta. Use o painel abaixo para gravar ou carregar os registros."
+                : "Registros ficam neste navegador. Você pode entrar para salvar uma cópia na conta."}{" "}
+              Ainda não há integração com clínicas.
             </span>
           </div>
           {storageError && (
@@ -649,6 +666,7 @@ export default function App() {
               de sair para evitar perdê-los.
             </div>
           )}
+          {user && <CloudPanel user={user} store={store} restore={setStore} />}
           {store.activeTimer && (phase !== "baby" || panel !== "today") && (
             <div className="timer-notice">
               <span>

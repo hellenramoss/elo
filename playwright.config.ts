@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: process.env.ELO_TEST_URL || "http://127.0.0.1:3000",
     launchOptions: {
       executablePath:
         process.env.CHROMIUM_PATH ||
@@ -17,9 +17,11 @@ export default defineConfig({
       ],
     },
   },
-  webServer: {
-    command: "npm run dev -- --host 0.0.0.0",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: process.env.ELO_TEST_URL
+    ? undefined
+    : {
+        command: "npm run dev -- --host 0.0.0.0",
+        url: "http://127.0.0.1:3000",
+        reuseExistingServer: !process.env.CI,
+      },
 });

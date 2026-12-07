@@ -2,7 +2,7 @@
 
 ## Implementado
 
-React + TypeScript + Vite, interface web adaptada ao celular. Three.js renderiza cenas originais. A primeira entrega web permite testar a proposta visual e o fluxo antes de investir na distribuição nativa.
+React + TypeScript + Vite, interface web adaptada ao celular. Three.js renderiza cenas originais. Neon Auth gerencia identidade e uma função Vercel acessa Lakebase Postgres via driver HTTP do Neon. A interface continua utilizável sem conta quando a autenticação não está configurada.
 
 ```mermaid
 flowchart TD
@@ -10,6 +10,11 @@ flowchart TD
   UI --> SCENE[Three.js: cenas esquemáticas]
   UI --> LOCAL[localStorage: dados deste navegador]
   UI --> EXPORT[Exportação JSON]
+  UI --> AUTH[Neon Auth: sessão em cookie]
+  AUTH --> JWT[JWT obtido sob demanda]
+  UI --> API[API Vercel: GET e PUT /api/state]
+  JWT --> API
+  API --> DB[Neon: snapshot por user_id e revisão]
 ```
 
 - `src/domain.ts`: tipos e regras independentes da interface; datas civis calculadas em UTC para evitar diferença em transições de horário de verão.
@@ -32,7 +37,7 @@ O módulo de Three.js é carregado com importação dinâmica. A cena renderiza 
 
 1. Separar componentes e persistência em módulos conforme surgirem requisitos de sincronização.
 2. Modelar pessoa, ciclo de tratamento, transferência, gestação, criança, cuidador, exame, prescrição e administração como entidades distintas, identificadas por UUID. Várias crianças por gestação e várias tentativas por pessoa.
-3. Backend com autenticação, banco relacional, autorização por registro, histórico de alterações e armazenamento de documentos. Definir consentimento, retenção, exportação/exclusão e recuperação antes de receber dados reais.
+3. Evoluir o backup autenticado para entidades relacionais, autorização por registro, histórico de alterações e armazenamento de documentos. Definir consentimento, retenção, exportação/exclusão e recuperação antes de receber dados reais.
 4. Dados locais com estratégia de proteção e sincronização, conflitos, exclusão sincronizada e migrações versionadas. O armazenamento do protótipo não deve ser transportado diretamente para produção.
 5. Portal de clínicas opcional, com convite, escopo e revogação. Todo dado terá origem (paciente/clínica), autor e data; ajustes clínicos não substituem silenciosamente registros da paciente.
 6. Avaliar React Native/Expo para distribuição móvel. Reaproveitar domínio, conteúdo e contratos; a interface e o renderizador precisam de adaptação e testes próprios, não uma migração automática.
@@ -40,3 +45,14 @@ O módulo de Three.js é carregado com importação dinâmica. A cena renderiza 
 ## Segurança de conteúdo
 
 O app organiza dados e apresenta educação; não recomenda doses nem conclui implantação com base em sintomas. Conteúdo clínico deve ser versionado com fontes, autoria e revisão. Modelos 3D são ilustrações, não reconstruções dos exames. Data da transferência e idade do embrião são informações distintas da idade gestacional.
+
+## Backup autenticado — 0.3
+
+- A sessão do SDK Neon é restaurada ao abrir o app; JWTs não são copiados pelo Elo para o localStorage. O token assinado é obtido sob demanda para cada operação na API.
+- A API valida EdDSA, JWKS, emissor, audiência, expiração e sujeito. O `user_id` vem exclusivamente do token. A função nunca aceita um proprietário enviado pelo navegador.
+- `public.elo_account_state` guarda um snapshot JSONB por usuária e uma revisão inteira. Não é uma implementação de prontuário nem do futuro modelo relacional de ciclos/crianças.
+- Escritas usam `If-Match`. A primeira gravação só insere se ainda não existir snapshot; alterações seguintes só atualizam a revisão esperada. Conflitos retornam 409.
+- Limite de 1 MiB por snapshot, validação estrutural, limite de registros e consultas parametrizadas. As respostas da API são `private, no-store`; erros não incluem documentos, tokens ou credenciais.
+- A API não oferece acesso SQL direto ao navegador. A tabela não tem privilégios de PUBLIC. As credenciais do banco ficam nas variáveis protegidas do servidor.
+- Sair encerra a sessão do navegador, mas um JWT já emitido pode permanecer válido até expirar. O cache local da conta continua no dispositivo e é separado do modo local e de outras contas; não é criptografado pelo aplicativo.
+- A gravação é manual. O carregamento pede confirmação e substitui a cópia local daquela conta. Importar registros do modo local é uma ação separada e não os envia automaticamente.

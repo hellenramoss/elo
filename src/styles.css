@@ -1619,3 +1619,81 @@ dialog::backdrop {
     margin-top: 4px;
   }
 }
+
+.cloud-panel {
+  padding: 20px 24px;
+  margin-bottom: 22px;
+}
+.cloud-heading {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: #647e59;
+}
+.cloud-heading strong {
+  font:
+    normal 23px Georgia,
+    serif;
+}
+.cloud-heading p,
+.cloud-message {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #7b866e;
+  margin: 8px 0;
+}
+.cloud-actions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.cloud-confirm {
+  background: #f1eee5;
+  padding: 14px;
+  border-radius: 8px;
+  margin-top: 15px;
+}
+.cloud-confirm p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #7c816d;
+}
+.cloud-confirm .text-button {
+  margin-left: 15px;
+}
+.guest-import {
+  margin-top: 20px;
+}
+.account-error {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #a1584d;
+}
+.account-loading {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  font-size: 14px;
+  color: #738764;
+}
+.cloud-panel button:disabled,
+.form button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 680px) {
+  .cloud-panel {
+    padding: 18px 15px;
+  }
+  .cloud-actions .button {
+    font-size: 10px;
+    padding: 10px;
+  }
+  .topbar-right {
+    gap: 10px;
+  }
+  .topbar-right > .text-button {
+    font-size: 9px;
+  }
+}
