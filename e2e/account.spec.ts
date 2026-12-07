@@ -36,6 +36,9 @@ test("real account lifecycle, private snapshots and revision conflicts", async (
     .getByRole("textbox", { name: "Detalhes", exact: true })
     .fill("Registro fictício de integração");
   await page
+    .getByRole("combobox", { name: "Intensidade", exact: true })
+    .selectOption("mild");
+  await page
     .getByRole("button", { name: "Salvar registro", exact: true })
     .click();
   await page
@@ -82,6 +85,7 @@ test("real account lifecycle, private snapshots and revision conflicts", async (
       stale: stale.status,
       unauthorized: unauthorized.status,
       forged: forged.status,
+      symptomSeverity: data.store.entries[0]?.fertility?.severity,
     };
   });
   expect(api).toEqual({
@@ -89,6 +93,7 @@ test("real account lifecycle, private snapshots and revision conflicts", async (
     stale: 409,
     unauthorized: 401,
     forged: 401,
+    symptomSeverity: "mild",
   });
   await page.getByRole("button", { name: "Consultar versão da conta" }).click();
   await expect(

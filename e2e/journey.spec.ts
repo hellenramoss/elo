@@ -19,6 +19,9 @@ test("three phases, local persistence, diary, export and deletion", async ({
   await page
     .getByRole("textbox", { name: "Detalhes" })
     .fill("Cólica leve — dado fictício");
+  await page
+    .getByRole("combobox", { name: "Intensidade", exact: true })
+    .selectOption("mild");
   await page.getByRole("button", { name: "Salvar registro" }).click();
   await expect(page.locator(".entry")).toContainText("Cólica leve");
   await page.reload();

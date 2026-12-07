@@ -19,6 +19,7 @@ flowchart TD
 
 - `src/domain.ts`: tipos e regras independentes da interface; datas civis calculadas em UTC para evitar diferença em transições de horário de verão.
 - `src/care.ts`: campos estruturados de rotina, validação, contagem dos cronômetros, criação de registros e resumo diário.
+- `src/fertility.ts`, `FertilityFields.tsx` e `FertilityPanel.tsx`: dados de ultrassom/sintomas, validação, histórico e acompanhamento após transferência.
 - `src/CareFields.tsx` e `src/CarePanel.tsx`: formulários e controles da rotina do bebê.
 - `src/content.ts`: conteúdo de apresentação separado da interface.
 - `src/Scene.tsx`: ciclo de vida do WebGL, controles, seleção e descarte de recursos.
@@ -32,6 +33,8 @@ O formato local atual é a versão 2. A chave `elo.prototype.v1` foi preservada 
 O cronômetro armazena o instante de início, o tempo acumulado e o instante da última retomada. O intervalo atual é calculado a partir do relógio do dispositivo, sem depender da execução contínua de um intervalo do navegador. Pausas não entram na duração. Ao encerrar, a atualização insere o registro e remove o cronômetro ativo de uma só vez. O resumo diário agrupa pelo dia local de início, inclusive quando um sono cruza a meia-noite; não é um relatório das horas de sono dentro de um dia civil.
 
 O módulo de Three.js é carregado com importação dinâmica. A cena renderiza ao redimensionar, selecionar, girar e aproximar, sem um loop contínuo em repouso. A geometria atual permanece esquemática.
+
+Na versão 0.4, o formato local continua na versão 2. `fertility` nos registros e `betaDate` nas configurações são campos opcionais, aceitos pela API, para manter compatibilidade com snapshots antigos. Dados estruturados incompatíveis são removidos na recuperação local sem apagar o texto legado; a API recusa payloads inválidos. Editar atualiza o registro pelo mesmo ID e mantém `createdAt`, sem criar uma duplicata. Não há histórico de revisões por registro nesta etapa.
 
 ## Evolução proposta (não implementada)
 

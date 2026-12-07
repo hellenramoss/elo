@@ -4,6 +4,7 @@ import {
   type CareDetails,
   type CareTimer,
 } from "./care.js";
+import { fertilitySchema, type FertilityDetails } from "./fertility.js";
 export type Phase = "pre" | "pregnancy" | "baby";
 export type Stage =
   "preparation" | "stimulation" | "endometrium" | "transfer" | "waiting";
@@ -17,6 +18,7 @@ export type RecordEntry = {
   detail: string;
   createdAt: string;
   care?: CareDetails;
+  fertility?: FertilityDetails;
 };
 export type Settings = {
   phase: Phase;
@@ -25,6 +27,7 @@ export type Settings = {
   pregnancyReference: string;
   birthDate: string;
   embryoDay: 3 | 5 | 6;
+  betaDate?: string;
 };
 export type Store = {
   version: 2;
@@ -123,6 +126,7 @@ export function initialStore(): Store {
       pregnancyReference: "",
       birthDate: "",
       embryoDay: 5,
+      betaDate: "",
     },
     entries: [],
     activeTimer: null,
@@ -142,6 +146,7 @@ export function readStore(raw: string | null): Store {
       ![s.reference, s.pregnancyReference, s.birthDate].every(
         (d) => d === "" || isDate(d),
       ) ||
+      (s.betaDate !== undefined && s.betaDate !== "" && !isDate(s.betaDate)) ||
       !Array.isArray(parsed.entries)
     )
       return initialStore();
@@ -157,14 +162,25 @@ export function readStore(raw: string | null): Store {
         [e.note, e.detail, e.createdAt].every((v) => typeof v === "string"),
     );
     const normalizedEntries = entries.map((entry: RecordEntry) => {
-      const { care, ...base } = entry;
+      const { care, fertility, ...base } = entry;
       const compatible =
         validCareDetails(care) &&
         base.phase === "baby" &&
         ((care.type === "feeding" && base.kind === "Mamada") ||
           (care.type === "diaper" && base.kind === "Fralda") ||
           (care.type === "sleep" && base.kind === "Sono"));
-      return compatible ? { ...base, care } : base;
+      const parsedFertility = fertilitySchema.safeParse(fertility);
+      const validFertility =
+        parsedFertility.success &&
+        base.phase === "pre" &&
+        ((parsedFertility.data.type === "ultrasound" &&
+          base.kind === "Exame") ||
+          (parsedFertility.data.type === "symptom" && base.kind === "Sintoma"));
+      return {
+        ...base,
+        ...(compatible ? { care } : {}),
+        ...(validFertility ? { fertility: parsedFertility.data } : {}),
+      };
     });
     return {
       version: 2,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, LogOut, ShieldCheck, X } from "lucide-react";
 import App from "./App";
-import {isAuthApiError} from '@neon/auth';
+import { isAuthApiError } from "@neon/auth";
 import { authClient, type AccountUser } from "./auth";
 
 export default function AuthRoot() {
@@ -92,11 +92,13 @@ export default function AuthRoot() {
       dialog.current?.close();
       setOpen(false);
     } catch (failure) {
-      setError(isAuthApiError(failure) && failure.code==='invalid_credentials'
-        ? 'Email ou senha incorretos.'
-        : isAuthApiError(failure) && failure.status===429
-          ? 'Muitas tentativas. Aguarde um pouco antes de tentar novamente.'
-          : 'Não foi possível conectar. Tente novamente.');
+      setError(
+        isAuthApiError(failure) && failure.code === "invalid_credentials"
+          ? "Email ou senha incorretos."
+          : isAuthApiError(failure) && failure.status === 429
+            ? "Muitas tentativas. Aguarde um pouco antes de tentar novamente."
+            : "Não foi possível conectar. Tente novamente.",
+      );
     } finally {
       setPending(false);
     }

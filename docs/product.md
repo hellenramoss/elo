@@ -24,6 +24,17 @@ Navegação, diário manual, datas, histórico local e primeira experiência 3D 
 - Planejar transições, resultado negativo, perda gestacional e pausa de notificações com linguagem acolhedora.
 - Ensaios de usabilidade no celular, inclusive exploração 3D com uma mão.
 
+### Acompanhamento FIV — implementado na 0.4
+
+- Formulário de ultrassom: endométrio em mm, folículos do ovário esquerdo e direito, com validação de vírgulas decimais e separação por ponto e vírgula.
+- Histórico de medidas e gráfico do endométrio; não há avaliação de adequação, ligação de folículos entre exames ou deformação dos modelos a partir do laudo.
+- Navegação D0 em diante após transferência, com textos de acolhimento e organização. A idade do embrião permanece separada da contagem dos dias.
+- Data do beta informada pela clínica, com contagem de dias; sem agendamento de notificações ou interpretação de resultado.
+- Sintomas com data, intensidade e nota, incluindo registro retroativo no dia selecionado.
+- Edição de registros das três fases, preservando a identidade do registro e os campos estruturados de rotina do bebê.
+
+Ainda não há separação por tentativa/ciclo. O painel informa que reúne o histórico completo. Conteúdo clínico e modelos anatômicos detalhados continuam pendentes de produção e revisão.
+
 ### Rotina e continuidade
 
 Implementado na versão 0.2: campos estruturados de alimentação, fralda e sono; cronômetro único persistente com pausa/retomada; resumo dos registros iniciados no dia; destaque e isolamento de estruturas no 3D. O histórico da versão 0.1 é preservado.

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDate } from "./domain.js";
+import { fertilitySchema } from "./fertility.js";
 const date = z.string().refine(isDate);
 const dateOrEmpty = z.union([date, z.literal("")]);
 const positive = z.number().finite().positive();
@@ -32,6 +33,7 @@ const entry = z
     note: z.string().max(2000),
     createdAt: z.iso.datetime(),
     care: care.optional(),
+    fertility: fertilitySchema.optional(),
   })
   .refine(
     (e) =>
@@ -41,6 +43,13 @@ const entry = z
           (e.care.type === "diaper" && e.kind === "Fralda") ||
           (e.care.type === "sleep" && e.kind === "Sono"))),
   );
+const checkedEntry = entry.refine(
+  (e) =>
+    !e.fertility ||
+    (e.phase === "pre" &&
+      ((e.kind === "Exame" && e.fertility.type === "ultrasound") ||
+        (e.kind === "Sintoma" && e.fertility.type === "symptom"))),
+);
 export const snapshotSchema = z.object({
   version: z.literal(2),
   settings: z.object({
@@ -56,9 +65,10 @@ export const snapshotSchema = z.object({
     pregnancyReference: dateOrEmpty,
     birthDate: dateOrEmpty,
     embryoDay: z.union([z.literal(3), z.literal(5), z.literal(6)]),
+    betaDate: dateOrEmpty.optional(),
   }),
   entries: z
-    .array(entry)
+    .array(checkedEntry)
     .max(10000)
     .refine(
       (entries) => new Set(entries.map((e) => e.id)).size === entries.length,

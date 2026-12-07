@@ -25,6 +25,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Pencil,
   X,
 } from "lucide-react";
 const Scene = lazy(() => import("./Scene"));
@@ -32,6 +33,15 @@ import CareFields, { careFromForm } from "./CareFields";
 import CarePanel from "./CarePanel";
 import CloudPanel from "./CloudPanel";
 import type { AccountUser } from "./auth";
+import FertilityFields from "./FertilityFields";
+import FertilityPanel from "./FertilityPanel";
+import {
+  fertilitySchema,
+  fertilitySummary,
+  parseFollicles,
+  severityLabels,
+  type FertilityDetails,
+} from "./fertility";
 import {
   careSummary,
   timerRecord,
@@ -94,30 +104,77 @@ function RecordForm({
   kind,
   save,
   close,
+  entry,
+  defaultDate,
 }: {
   phase: Phase;
   kind: string;
   save: (entry: RecordEntry) => void;
   close: () => void;
+  entry?: RecordEntry;
+  defaultDate?: string;
 }) {
-  const [selected, setSelected] = useState(kind);
+  const [selected, setSelected] = useState(entry?.kind ?? kind);
+  const [ultrasound, setUltrasound] = useState(
+    !entry || entry.fertility?.type === "ultrasound",
+  );
+  const [error, setError] = useState("");
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const care = phase === "baby" ? careFromForm(selected, data) : undefined;
     if (care && !validCareDetails(care)) return;
+    let fertility: FertilityDetails | undefined;
+    try {
+      if (phase === "pre" && selected === "Exame" && ultrasound) {
+        const raw = String(data.get("endometriumMm") ?? "").trim();
+        fertility = {
+          type: "ultrasound",
+          ...(raw ? { endometriumMm: Number(raw) } : {}),
+          leftFolliclesMm: parseFollicles(
+            String(data.get("leftFollicles") ?? ""),
+          ),
+          rightFolliclesMm: parseFollicles(
+            String(data.get("rightFollicles") ?? ""),
+          ),
+        };
+      }
+      if (phase === "pre" && selected === "Sintoma")
+        fertility = {
+          type: "symptom",
+          severity: String(data.get("severity")) as
+            "mild" | "moderate" | "severe",
+        };
+      if (fertility && !fertilitySchema.safeParse(fertility).success) {
+        setError(
+          "Confira os campos. No ultrassom, informe pelo menos uma medida válida.",
+        );
+        return;
+      }
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    const detail = String(data.get("detail") ?? "").trim();
+    if (!care && fertility?.type !== "ultrasound" && !detail) {
+      setError("Descreva seu registro antes de salvar.");
+      return;
+    }
     save({
-      id: crypto.randomUUID(),
+      id: entry?.id ?? crypto.randomUUID(),
       phase,
       kind: selected,
       date: String(data.get("date")),
       time: String(data.get("time")),
       detail: care
         ? careSummary(care)
-        : String(data.get("detail") || "").trim(),
+        : fertility?.type === "ultrasound"
+          ? fertilitySummary(fertility)
+          : detail,
       note: String(data.get("note") || "").trim(),
-      createdAt: new Date().toISOString(),
+      createdAt: entry?.createdAt ?? new Date().toISOString(),
       ...(care ? { care } : {}),
+      ...(fertility ? { fertility } : {}),
     });
     close();
   };
@@ -134,13 +191,20 @@ function RecordForm({
     "Pós-parto": "Ex.: recuperação e como me sinto",
   };
   return (
-    <Modal title="Guardar um registro" close={close}>
+    <Modal
+      title={entry ? "Editar registro" : "Guardar um registro"}
+      close={close}
+    >
       <form onSubmit={submit} className="form">
         <label>
           O que você quer registrar?
           <select
             value={selected}
-            onChange={(e) => setSelected(e.target.value)}
+            onChange={(e) => {
+              setSelected(e.target.value);
+              setError("");
+              setUltrasound(true);
+            }}
           >
             {kinds[phase].map((k) => (
               <option key={k}>{k}</option>
@@ -153,7 +217,7 @@ function RecordForm({
             <input
               type="date"
               name="date"
-              defaultValue={localDate()}
+              defaultValue={entry?.date ?? defaultDate ?? localDate()}
               max={localDate()}
               required
             />
@@ -163,23 +227,36 @@ function RecordForm({
             <input
               type="time"
               name="time"
-              defaultValue={new Date().toTimeString().slice(0, 5)}
+              defaultValue={
+                entry?.time ?? new Date().toTimeString().slice(0, 5)
+              }
               required
             />
           </label>
         </div>
+        {phase === "pre" && ["Exame", "Sintoma"].includes(selected) && (
+          <FertilityFields
+            kind={selected}
+            existing={entry?.fertility}
+            ultrasound={ultrasound}
+            onMode={setUltrasound}
+          />
+        )}
         {phase === "baby" && ["Mamada", "Fralda", "Sono"].includes(selected) ? (
-          <CareFields key={selected} kind={selected} />
+          <CareFields key={selected} kind={selected} existing={entry?.care} />
         ) : (
-          <label>
-            Detalhes
-            <input
-              name="detail"
-              placeholder={placeholders[selected] || "O que aconteceu?"}
-              maxLength={240}
-              required
-            />
-          </label>
+          !(phase === "pre" && selected === "Exame" && ultrasound) && (
+            <label>
+              Detalhes
+              <input
+                name="detail"
+                placeholder={placeholders[selected] || "O que aconteceu?"}
+                maxLength={300}
+                defaultValue={entry?.detail}
+                required
+              />
+            </label>
+          )
         )}
         <label>
           Uma nota para lembrar <span>(opcional)</span>
@@ -188,6 +265,7 @@ function RecordForm({
             rows={3}
             maxLength={2000}
             placeholder="Este espaço é seu."
+            defaultValue={entry?.note}
           />
         </label>
         {selected === "Medicamento" && (
@@ -200,8 +278,13 @@ function RecordForm({
           <ShieldCheck size={16} /> Este registro fica apenas neste navegador.
           Use dados fictícios para explorar o protótipo.
         </p>
+        {error && (
+          <p className="account-error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="button primary" type="submit">
-          <Check size={17} /> Salvar registro
+          <Check size={17} /> {entry ? "Salvar alterações" : "Salvar registro"}
         </button>
       </form>
     </Modal>
@@ -280,22 +363,35 @@ function SettingsForm({
               />
             </label>
             {["waiting", "transfer"].includes(draft.stage) && (
-              <label>
-                Idade do embrião na transferência
-                <select
-                  value={draft.embryoDay}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      embryoDay: Number(e.target.value) as 3 | 5 | 6,
-                    })
-                  }
-                >
-                  <option value={3}>Dia 3</option>
-                  <option value={5}>Dia 5</option>
-                  <option value={6}>Dia 6</option>
-                </select>
-              </label>
+              <>
+                <label>
+                  Idade do embrião na transferência
+                  <select
+                    value={draft.embryoDay}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        embryoDay: Number(e.target.value) as 3 | 5 | 6,
+                      })
+                    }
+                  >
+                    <option value={3}>Dia 3</option>
+                    <option value={5}>Dia 5</option>
+                    <option value={6}>Dia 6</option>
+                  </select>
+                </label>
+                <label>
+                  Data do beta orientada pela clínica
+                  <input
+                    type="date"
+                    min={draft.reference || undefined}
+                    value={draft.betaDate ?? ""}
+                    onChange={(e) =>
+                      setDraft({ ...draft, betaDate: e.target.value })
+                    }
+                  />
+                </label>
+              </>
             )}
           </>
         )}
@@ -358,6 +454,12 @@ export default function App({
   const [storageError, setStorageError] = useState(false);
   const [panel, setPanel] = useState<Panel>("today");
   const [recordKind, setRecordKind] = useState<string | null>(null);
+  const [editEntry, setEditEntry] = useState<RecordEntry | undefined>();
+  const [recordDate, setRecordDate] = useState<string | undefined>();
+  const [focusRequest, setFocusRequest] = useState<{
+    name: string;
+    id: number;
+  } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -391,7 +493,12 @@ export default function App({
     setMenuOpen(false);
   };
   const addRecord = (entry: RecordEntry) => {
-    setStore((s) => ({ ...s, entries: [...s.entries, entry] }));
+    setStore((s) => ({
+      ...s,
+      entries: s.entries.some((e) => e.id === entry.id)
+        ? s.entries.map((e) => (e.id === entry.id ? entry : e))
+        : [...s.entries, entry],
+    }));
     setNotice("Seu registro foi guardado.");
   };
   const startTimer = (kind: "Mamada" | "Sono", side: "left" | "right") => {
@@ -451,12 +558,30 @@ export default function App({
             <div>
               <strong>{e.kind}</strong>
               <p>{e.detail}</p>
+              {e.fertility?.type === "symptom" && (
+                <small>
+                  Intensidade{" "}
+                  {severityLabels[e.fertility.severity].toLocaleLowerCase(
+                    "pt-BR",
+                  )}
+                </small>
+              )}
               {e.note && <p className="entry-note">{e.note}</p>}
               <small>
                 {new Date(e.date + "T12:00:00").toLocaleDateString("pt-BR")} ·{" "}
                 {e.time}
               </small>
             </div>
+            <button
+              className="icon-button"
+              aria-label={`Editar registro de ${e.kind} ${e.time}`}
+              onClick={() => {
+                setEditEntry(e);
+                setRecordKind(e.kind);
+              }}
+            >
+              <Pencil size={16} />
+            </button>
             <button
               className="icon-button"
               aria-label={`Excluir registro de ${e.kind} ${e.time}`}
@@ -567,7 +692,7 @@ export default function App({
           >
             <Settings2 size={19} /> Meu momento
           </button>
-          <span className="prototype-label">Elo · protótipo 0.3</span>
+          <span className="prototype-label">Elo · protótipo 0.4</span>
         </div>
       </aside>
       {menuOpen && (
@@ -747,7 +872,11 @@ export default function App({
                       </div>
                     }
                   >
-                    <Scene phase={phase} stage={stage} />
+                    <Scene
+                      phase={phase}
+                      stage={stage}
+                      focusRequest={focusRequest}
+                    />
                   </Suspense>
                   <div className="visual-caption">
                     <span className="caption-line" />
@@ -843,6 +972,35 @@ export default function App({
                   </section>
                 </div>
               </div>
+              {phase === "pre" && panel === "today" && (
+                <FertilityPanel
+                  settings={store.settings}
+                  entries={store.entries}
+                  today={today}
+                  configure={() => setSettingsOpen(true)}
+                  record={(kind, date) => {
+                    setRecordDate(date);
+                    setRecordKind(kind);
+                  }}
+                  edit={(entry) => {
+                    setEditEntry(entry);
+                    setRecordKind(entry.kind);
+                  }}
+                  focus={(name) => {
+                    setFocusRequest({ name, id: Date.now() });
+                    document
+                      .querySelector('[aria-label="Explorar em 3D"]')
+                      ?.scrollIntoView({
+                        behavior: window.matchMedia(
+                          "(prefers-reduced-motion: reduce)",
+                        ).matches
+                          ? "instant"
+                          : "smooth",
+                        block: "center",
+                      });
+                  }}
+                />
+              )}
               {panel === "learn" ? (
                 <section className="card learn-card">
                   <p className="eyebrow">EXPLORAR COM CUIDADO</p>
@@ -955,7 +1113,13 @@ export default function App({
           phase={phase}
           kind={recordKind}
           save={addRecord}
-          close={() => setRecordKind(null)}
+          close={() => {
+            setRecordKind(null);
+            setEditEntry(undefined);
+            setRecordDate(undefined);
+          }}
+          entry={editEntry}
+          defaultDate={recordDate}
         />
       )}
       {settingsOpen && (

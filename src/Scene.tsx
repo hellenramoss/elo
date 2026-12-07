@@ -13,7 +13,11 @@ import {
 } from "lucide-react";
 import type { Phase, Stage } from "./domain";
 
-type Props = { phase: Phase; stage: Stage };
+type Props = {
+  phase: Phase;
+  stage: Stage;
+  focusRequest?: { name: string; id: number } | null;
+};
 const descriptions: Record<string, string> = {
   Útero:
     "Órgão onde a gestação se desenvolve. Esta é uma representação educativa em corte.",
@@ -25,7 +29,7 @@ const descriptions: Record<string, string> = {
     "Estudo visual ilustrativo. Não representa exames, idade gestacional ou desenvolvimento individual.",
 };
 
-export default function Scene({ phase, stage }: Props) {
+export default function Scene({ phase, stage, focusRequest }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const reset = useRef<() => void>(() => {});
   const updateSelection = useRef<(name: string, isolate: boolean) => void>(
@@ -48,6 +52,9 @@ export default function Scene({ phase, stage }: Props) {
     setSelected(phase === "pre" ? "Útero" : "Visão geral");
     setIsolated(false);
   }, [phase]);
+  useEffect(() => {
+    if (phase === "pre" && focusRequest) selectStructure(focusRequest.name);
+  }, [focusRequest, phase]);
   useEffect(() => {
     const element = host.current;
     if (!element) return;

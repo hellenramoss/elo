@@ -4,12 +4,15 @@ Conexão e cuidado em cada etapa: preparação e FIV, gravidez e cuidados após 
 
 Implementação original. Pregnancy+ e BabyNest são referências de produto; nenhum código, texto ou modelo desses aplicativos foi incorporado.
 
-## Versão atual — 0.3
+## Versão atual — 0.4
 
 Protótipo web responsivo em português, para validar a experiência no navegador do computador e do celular. **Não é ainda um aplicativo nativo nem um produto clínico pronto para uso.**
 
 - Três fases navegáveis, com mudança manual e histórico próprio.
 - Preparação/FIV: seleção de etapa, data de referência, idade do embrião e contagem dos dias após transferência.
+- Ultrassons de FIV com espessura endometrial e medidas dos folículos separadas por ovário; histórico tabular e gráfico de até oito medidas do endométrio.
+- Diário após a transferência com navegação por dia, sintomas por data/intensidade e data do beta cadastrada conforme orientação da clínica. Nenhum evento de implantação é presumido.
+- Edição de registros, mantendo o identificador e a data original de criação. Exames antigos de texto continuam disponíveis e não são convertidos em medidas presumidas.
 - Gravidez: contagem de semanas a partir de uma referência informada pela usuária.
 - Pós-nascimento: registros de mamada, fralda, sono, medicamento, banho, choro, crescimento, consulta e pós-parto.
 - Alimentação estruturada: peito (mama e duração), leite ordenhado ou fórmula (volume em ml); fraldas por conteúdo e sono por duração.
@@ -59,6 +62,8 @@ O cadastro/login usa a configuração existente do Neon. O ambiente inicial usa 
 Medicamentos são registros de prescrições externas; não há cálculo de dose, prescrição ou lembretes nesta versão. Mamadas e sono podem ser registrados manualmente ou com cronômetro. Os tempos usam o relógio do dispositivo; alterar esse relógio pode afetar a contagem. O protótipo é de uso em uma aba, sem coordenação entre abas simultâneas. Não há diagnóstico, avaliação de implantação, cálculo de probabilidade de gravidez ou transições automáticas.
 
 A biblioteca diária/semanal, agenda com notificações, modelos anatômicos por fase, múltiplos ciclos/crianças e compartilhamento com cuidadores são próximos marcos, não funcionalidades prontas. O conteúdo atual é introdutório e precisa de revisão médica e referências antes de uso real. As fontes tipográficas são carregadas do Google Fonts; a interface usa fontes locais de fallback quando offline. Não há funcionamento offline completo/PWA nesta entrega.
+
+O histórico de exames ainda reúne todas as tentativas; ciclos separados são uma próxima entrega. Medidas são transcritas pela paciente e não alteram a anatomia 3D. Listas vazias de folículos significam medidas não informadas, não ausência de folículos. O app não identifica um mesmo folículo entre exames nem classifica os valores como adequados/inadequados. O conteúdo D0 em diante é de organização e acolhimento, não um cronograma biológico individual ou previsão de gravidez. Registrar em um dia anterior usa a data selecionada.
 
 ## Documentação
 

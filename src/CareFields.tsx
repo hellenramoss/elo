@@ -32,8 +32,16 @@ export function careFromForm(
       durationSeconds: Number(data.get("durationMinutes")) * 60,
     };
 }
-export default function CareFields({ kind }: { kind: string }) {
-  const [method, setMethod] = useState("breast");
+export default function CareFields({
+  kind,
+  existing,
+}: {
+  kind: string;
+  existing?: CareDetails;
+}) {
+  const [method, setMethod] = useState<string>(
+    existing?.type === "feeding" ? existing.method : "breast",
+  );
   return (
     <fieldset className="care-fields">
       <legend>
@@ -60,7 +68,14 @@ export default function CareFields({ kind }: { kind: string }) {
       {kind === "Mamada" && method === "breast" && (
         <label>
           Mama
-          <select name="side">
+          <select
+            name="side"
+            defaultValue={
+              existing?.type === "feeding" && existing.method === "breast"
+                ? existing.side
+                : "left"
+            }
+          >
             {Object.entries(sides).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
@@ -75,9 +90,14 @@ export default function CareFields({ kind }: { kind: string }) {
           <input
             name="durationMinutes"
             type="number"
-            min="0.5"
-            step="0.5"
-            max="10080"
+            min="0.001"
+            step="any"
+            defaultValue={
+              existing?.type === "sleep" ||
+              (existing?.type === "feeding" && existing.method === "breast")
+                ? existing.durationSeconds / 60
+                : undefined
+            }
             required
             placeholder="Ex.: 15"
           />
@@ -93,13 +113,23 @@ export default function CareFields({ kind }: { kind: string }) {
             step="0.1"
             required
             placeholder="Volume registrado"
+            defaultValue={
+              existing?.type === "feeding" && existing.method !== "breast"
+                ? existing.volumeMl
+                : undefined
+            }
           />
         </label>
       )}
       {kind === "Fralda" && (
         <label>
           Conteúdo
-          <select name="contents">
+          <select
+            name="contents"
+            defaultValue={
+              existing?.type === "diaper" ? existing.contents : "wet"
+            }
+          >
             {Object.entries(diaperLabels).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
