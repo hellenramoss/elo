@@ -9,7 +9,7 @@ flowchart TD
   UI[React: fases, diário, histórico] --> DOMAIN[Domínio: datas, tipos e validação]
   UI --> SCENE[Three.js: cenas esquemáticas]
   UI --> LOCAL[localStorage: dados deste navegador]
-  UI --> EXPORT[Exportação JSON]
+  UI --> EXPORT[Exportação JSON e despesas CSV]
   UI --> AUTH[Neon Auth: sessão em cookie]
   AUTH --> JWT[JWT obtido sob demanda]
   UI --> API[API Vercel: GET e PUT /api/state]
@@ -21,20 +21,26 @@ flowchart TD
 - `src/care.ts`: campos estruturados de rotina, validação, contagem dos cronômetros, criação de registros e resumo diário.
 - `src/fertility.ts`, `FertilityFields.tsx` e `FertilityPanel.tsx`: dados de ultrassom/sintomas, validação, histórico e acompanhamento após transferência.
 - `src/CareFields.tsx` e `src/CarePanel.tsx`: formulários e controles da rotina do bebê.
+- `src/cycles.ts` e `CycleManager.tsx`: ciclos, configurações por tentativa, migração e importação explícita do modo local.
+- `src/money.ts` e `ExpensePanel.tsx`: entrada BRL em centavos, totais e CSV com proteção de fórmulas.
 - `src/content.ts`: conteúdo de apresentação separado da interface.
 - `src/Scene.tsx`: ciclo de vida do WebGL, controles, seleção e descarte de recursos.
 - `src/App.tsx`: navegação, formulários acessíveis com dialog nativo e persistência.
 - `src/domain.test.ts` e `e2e`: regras de contagem e fluxos reais de navegador.
 
-As datas iniciais ficam vazias. O aplicativo não inventa uma gravidez ou um ciclo, e a escolha de fase nunca é inferida a partir do calendário. Selecionar outra etapa de FIV limpa a data anterior para não reaproveitar uma âncora incorreta.
+As datas iniciais ficam vazias. O aplicativo cria um agrupamento inicial sem datas e não inventa uma gravidez ou tratamento, e a escolha de fase nunca é inferida a partir do calendário. Selecionar outra etapa de FIV limpa a data anterior para não reaproveitar uma âncora incorreta.
 
-O formato local atual é a versão 2. A chave `elo.prototype.v1` foi preservada para ler e migrar a versão anterior sem perder registros. A migração mantém textos legados, aceita somente campos estruturados compatíveis com o tipo do registro e descarta um cronômetro malformado sem apagar o diário. A exportação inclui o cronômetro em andamento. Não há importação nesta versão.
+O formato local atual é a versão 3. A chave `elo.prototype.v1` foi preservada para ler e migrar as versões 1 e 2 sem perder registros. A migração mantém textos legados, aceita somente campos estruturados compatíveis com o tipo do registro e descarta um cronômetro malformado sem apagar o diário. A exportação inclui o cronômetro em andamento. Não há importação de arquivos nesta versão.
 
 O cronômetro armazena o instante de início, o tempo acumulado e o instante da última retomada. O intervalo atual é calculado a partir do relógio do dispositivo, sem depender da execução contínua de um intervalo do navegador. Pausas não entram na duração. Ao encerrar, a atualização insere o registro e remove o cronômetro ativo de uma só vez. O resumo diário agrupa pelo dia local de início, inclusive quando um sono cruza a meia-noite; não é um relatório das horas de sono dentro de um dia civil.
 
 O módulo de Three.js é carregado com importação dinâmica. A cena renderiza ao redimensionar, selecionar, girar e aproximar, sem um loop contínuo em repouso. A geometria atual permanece esquemática.
 
-Na versão 0.4, o formato local continua na versão 2. `fertility` nos registros e `betaDate` nas configurações são campos opcionais, aceitos pela API, para manter compatibilidade com snapshots antigos. Dados estruturados incompatíveis são removidos na recuperação local sem apagar o texto legado; a API recusa payloads inválidos. Editar atualiza o registro pelo mesmo ID e mantém `createdAt`, sem criar uma duplicata. Não há histórico de revisões por registro nesta etapa.
+Na versão 0.4 foram introduzidos os dados estruturados de FIV. `fertility` nos registros e `betaDate` nas configurações são campos opcionais, aceitos pela API, para manter compatibilidade com snapshots antigos. Dados estruturados incompatíveis são removidos na recuperação local sem apagar o texto legado; a API recusa payloads inválidos. Editar atualiza o registro pelo mesmo ID e mantém `createdAt`, sem criar uma duplicata. Não há histórico de revisões por registro nesta etapa.
+
+Na versão 0.5, snapshots v3 incluem `cycles`, `activeCycleId`, `cycleId` obrigatório nos registros de FIV e `costCents` opcional em todos os registros. As configurações de tratamento no topo espelham o ciclo selecionado; a API valida essa igualdade e as referências de ciclo. Legados v1/v2 são migrados no navegador e na leitura/gravação da API, sem reescrita do banco durante GET. Registros antigos de FIV ficam em “Histórico anterior”; referências locais inválidas são preservadas em “Registros recuperados”. Importar do modo local cria agrupamentos próprios e mantém deduplicação por ID. Não há migração de tabela, pois o documento continua JSONB.
+
+Valores são inteiros de 0 a 1.000.000.000 centavos por registro, com no máximo 10.000 registros por snapshot. Ausência não equivale a zero. Totais e CSV consideram o ciclo/fase em foco; a FIV também mostra a soma de todos os seus ciclos. Não há controle de parcelas ou reembolsos.
 
 ## Evolução proposta (não implementada)
 

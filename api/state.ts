@@ -29,8 +29,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         [user],
       );
       const row = result.rows[0];
+      const snapshot = row ? snapshotSchema.safeParse(row.document) : null;
+      if (snapshot && !snapshot.success)
+        return res.status(503).json({ error: "incompatible_snapshot" });
       return res.status(200).json({
-        store: row?.document ?? null,
+        store: snapshot?.success ? snapshot.data : null,
         revision: row?.revision ?? 0,
         updatedAt: row?.updated_at ?? null,
       });

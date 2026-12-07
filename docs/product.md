@@ -33,16 +33,23 @@ Navegação, diário manual, datas, histórico local e primeira experiência 3D 
 - Sintomas com data, intensidade e nota, incluindo registro retroativo no dia selecionado.
 - Edição de registros das três fases, preservando a identidade do registro e os campos estruturados de rotina do bebê.
 
-Ainda não há separação por tentativa/ciclo. O painel informa que reúne o histórico completo. Conteúdo clínico e modelos anatômicos detalhados continuam pendentes de produção e revisão.
+### Ciclos e despesas — implementado na 0.5
+
+- Tentativas separadas com nome, início/fim, situação, resultado informado e notas. Etapa, transferência, idade do embrião e beta são próprios de cada ciclo.
+- Histórico e painéis de FIV filtrados pelo ciclo em foco; edição permite mover um registro entre ciclos.
+- Valor opcional em qualquer registro nas três fases, despesas avulsas, totais por categoria, ciclo/fase e total de FIV, exportação CSV. Vazio significa não informado; zero é explícito.
+- Migração preserva registros antigos em “Histórico anterior”, sem presumir tentativa ou custo. Resultado positivo informado não muda a fase automaticamente.
+
+Conteúdo clínico e modelos anatômicos detalhados continuam pendentes de produção e revisão.
 
 ### Rotina e continuidade
 
 Implementado na versão 0.2: campos estruturados de alimentação, fralda e sono; cronômetro único persistente com pausa/retomada; resumo dos registros iniciados no dia; destaque e isolamento de estruturas no 3D. O histórico da versão 0.1 é preservado.
 
-- Linha do tempo de ciclos, anexos de exames e agenda com notificações.
+- Visualização cronológica entre ciclos, anexos de exames e agenda com notificações.
 - Expandir os campos estruturados para outros eventos (dose prescrita/administrada, intensidade de sintomas, medidas e exames) e editar registros existentes.
 - Histórico individual por criança; gêmeos e compartilhamento com cuidadores.
-- Contas, backup e sincronização após desenho de proteção de dados.
+- Evoluir contas e backup manual para sincronização, após desenho de proteção de dados.
 
 ### Integração opcional com clínicas
 

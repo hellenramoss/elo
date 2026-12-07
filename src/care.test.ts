@@ -69,7 +69,7 @@ describe("Care storage migration", () => {
       ],
     };
     const migrated = readStore(JSON.stringify(legacy));
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(migrated.entries).toEqual(legacy.entries);
     expect(migrated.activeTimer).toBe(null);
     expect(dailyCare(migrated.entries, "2026-12-07").sleepSeconds).toBe(0);

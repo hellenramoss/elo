@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { isDate } from "./domain.js";
+import { isDate, readStore, kinds } from "./domain.js";
 import { fertilitySchema } from "./fertility.js";
+import { cycleSchema } from "./cycles.js";
+import { MAX_COST_CENTS } from "./money.js";
 const date = z.string().refine(isDate);
 const dateOrEmpty = z.union([date, z.literal("")]);
 const positive = z.number().finite().positive();
@@ -34,6 +36,8 @@ const entry = z
     createdAt: z.iso.datetime(),
     care: care.optional(),
     fertility: fertilitySchema.optional(),
+    cycleId: z.string().min(1).max(100).optional(),
+    costCents: z.number().int().min(0).max(MAX_COST_CENTS).optional(),
   })
   .refine(
     (e) =>
@@ -43,15 +47,16 @@ const entry = z
           (e.care.type === "diaper" && e.kind === "Fralda") ||
           (e.care.type === "sleep" && e.kind === "Sono"))),
   );
-const checkedEntry = entry.refine(
-  (e) =>
-    !e.fertility ||
-    (e.phase === "pre" &&
-      ((e.kind === "Exame" && e.fertility.type === "ultrasound") ||
-        (e.kind === "Sintoma" && e.fertility.type === "symptom"))),
-);
-export const snapshotSchema = z.object({
-  version: z.literal(2),
+const checkedEntry = entry
+  .refine((e) => kinds[e.phase].includes(e.kind))
+  .refine(
+    (e) =>
+      !e.fertility ||
+      (e.phase === "pre" &&
+        ((e.kind === "Exame" && e.fertility.type === "ultrasound") ||
+          (e.kind === "Sintoma" && e.fertility.type === "symptom"))),
+  );
+const baseSnapshot = z.object({
   settings: z.object({
     phase: z.enum(["pre", "pregnancy", "baby"]),
     stage: z.enum([
@@ -84,3 +89,44 @@ export const snapshotSchema = z.object({
     })
     .nullable(),
 });
+const currentSnapshot = baseSnapshot
+  .extend({
+    version: z.literal(3),
+    cycles: z.array(cycleSchema).min(1).max(100),
+    activeCycleId: z.string().min(1).max(100),
+  })
+  .superRefine((s, ctx) => {
+    const ids = new Set(s.cycles.map((c) => c.id));
+    if (ids.size !== s.cycles.length || !ids.has(s.activeCycleId))
+      ctx.addIssue({ code: "custom", message: "Invalid cycle identifiers" });
+    if (
+      s.entries.some((e) =>
+        e.phase === "pre"
+          ? !e.cycleId || !ids.has(e.cycleId)
+          : e.cycleId !== undefined,
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Record must reference its treatment cycle",
+      });
+    const active = s.cycles.find((c) => c.id === s.activeCycleId);
+    if (
+      active &&
+      (active.treatment.stage !== s.settings.stage ||
+        active.treatment.reference !== s.settings.reference ||
+        active.treatment.embryoDay !== s.settings.embryoDay ||
+        (active.treatment.betaDate ?? "") !== (s.settings.betaDate ?? ""))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Active cycle and journey must match",
+      });
+  });
+const legacySnapshot = baseSnapshot
+  .extend({
+    version: z.union([z.literal(1), z.literal(2)]),
+    activeTimer: baseSnapshot.shape.activeTimer.optional().default(null),
+  })
+  .transform((value) => readStore(JSON.stringify(value)));
+export const snapshotSchema = z.union([currentSnapshot, legacySnapshot]);

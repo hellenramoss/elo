@@ -35,6 +35,15 @@ import CloudPanel from "./CloudPanel";
 import type { AccountUser } from "./auth";
 import FertilityFields from "./FertilityFields";
 import FertilityPanel from "./FertilityPanel";
+import CycleManager from "./CycleManager";
+import ExpensePanel from "./ExpensePanel";
+import {
+  changeCycle,
+  saveCycle,
+  updateSettings,
+  type TreatmentCycle,
+} from "./cycles";
+import { money, moneyInput, parseMoney } from "./money";
 import {
   fertilitySchema,
   fertilitySummary,
@@ -106,6 +115,8 @@ function RecordForm({
   close,
   entry,
   defaultDate,
+  cycles,
+  activeCycleId,
 }: {
   phase: Phase;
   kind: string;
@@ -113,6 +124,8 @@ function RecordForm({
   close: () => void;
   entry?: RecordEntry;
   defaultDate?: string;
+  cycles: TreatmentCycle[];
+  activeCycleId: string;
 }) {
   const [selected, setSelected] = useState(entry?.kind ?? kind);
   const [ultrasound, setUltrasound] = useState(
@@ -125,7 +138,9 @@ function RecordForm({
     const care = phase === "baby" ? careFromForm(selected, data) : undefined;
     if (care && !validCareDetails(care)) return;
     let fertility: FertilityDetails | undefined;
+    let costCents: number | undefined;
     try {
+      costCents = parseMoney(String(data.get("cost") ?? ""));
       if (phase === "pre" && selected === "Exame" && ultrasound) {
         const raw = String(data.get("endometriumMm") ?? "").trim();
         fertility = {
@@ -175,6 +190,8 @@ function RecordForm({
       createdAt: entry?.createdAt ?? new Date().toISOString(),
       ...(care ? { care } : {}),
       ...(fertility ? { fertility } : {}),
+      ...(costCents !== undefined ? { costCents } : {}),
+      ...(phase === "pre" ? { cycleId: String(data.get("cycleId")) } : {}),
     });
     close();
   };
@@ -211,6 +228,22 @@ function RecordForm({
             ))}
           </select>
         </label>
+        {phase === "pre" && (
+          <label>
+            Ciclo deste registro
+            <select
+              name="cycleId"
+              defaultValue={entry?.cycleId ?? activeCycleId}
+              required
+            >
+              {cycles.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="form-row">
           <label>
             Data
@@ -258,6 +291,22 @@ function RecordForm({
             </label>
           )
         )}
+        <label>
+          Valor gasto (R$) <span>(opcional)</span>
+          <input
+            aria-label="Valor gasto (R$)"
+            name="cost"
+            inputMode="decimal"
+            type="text"
+            maxLength={30}
+            defaultValue={moneyInput(entry?.costCents)}
+            placeholder="Ex.: 1.234,56"
+          />
+          <span>
+            Gasto total deste registro. Deixe vazio se não informado; use 0,00
+            se não houve custo.
+          </span>
+        </label>
         <label>
           Uma nota para lembrar <span>(opcional)</span>
           <textarea
@@ -485,7 +534,11 @@ export default function App({
   const { phase, stage } = store.settings;
   const text = content[phase];
   const phaseEntries = store.entries
-    .filter((e) => e.phase === phase)
+    .filter(
+      (e) =>
+        e.phase === phase &&
+        (phase !== "pre" || e.cycleId === store.activeCycleId),
+    )
     .sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
   const todaysEntries = phaseEntries.filter((e) => e.date === today);
   const changePhase = (next: Phase) => {
@@ -558,6 +611,9 @@ export default function App({
             <div>
               <strong>{e.kind}</strong>
               <p>{e.detail}</p>
+              {e.costCents !== undefined && (
+                <p className="record-cost">{money(e.costCents)}</p>
+              )}
               {e.fertility?.type === "symptom" && (
                 <small>
                   Intensidade{" "}
@@ -692,7 +748,7 @@ export default function App({
           >
             <Settings2 size={19} /> Meu momento
           </button>
-          <span className="prototype-label">Elo · protótipo 0.4</span>
+          <span className="prototype-label">Elo · protótipo 0.5</span>
         </div>
       </aside>
       {menuOpen && (
@@ -792,6 +848,13 @@ export default function App({
             </div>
           )}
           {user && <CloudPanel user={user} store={store} restore={setStore} />}
+          {phase === "pre" && (
+            <CycleManager
+              store={store}
+              select={(id) => setStore((s) => changeCycle(s, id))}
+              save={(cycle) => setStore((s) => saveCycle(s, cycle))}
+            />
+          )}
           {store.activeTimer && (phase !== "baby" || panel !== "today") && (
             <div className="timer-notice">
               <span>
@@ -918,14 +981,13 @@ export default function App({
                                 : ""
                             }
                             onClick={() =>
-                              setStore((old) => ({
-                                ...old,
-                                settings: {
+                              setStore((old) =>
+                                updateSettings(old, {
                                   ...old.settings,
                                   stage: s.id,
                                   reference: "",
-                                },
-                              }))
+                                }),
+                              )
                             }
                           />
                         ))}
@@ -975,7 +1037,7 @@ export default function App({
               {phase === "pre" && panel === "today" && (
                 <FertilityPanel
                   settings={store.settings}
-                  entries={store.entries}
+                  entries={phaseEntries}
                   today={today}
                   configure={() => setSettingsOpen(true)}
                   record={(kind, date) => {
@@ -1092,6 +1154,18 @@ export default function App({
               )}
             </>
           )}
+          {panel !== "learn" && (
+            <ExpensePanel
+              phase={phase}
+              entries={phaseEntries}
+              allEntries={store.entries}
+              cycles={store.cycles}
+              cycleName={
+                store.cycles.find((c) => c.id === store.activeCycleId)?.name
+              }
+              record={() => setRecordKind("Despesa")}
+            />
+          )}
           <footer>
             <span className="footer-brand">elo.</span>
             <p>Conexão e cuidado em cada etapa.</p>
@@ -1120,12 +1194,14 @@ export default function App({
           }}
           entry={editEntry}
           defaultDate={recordDate}
+          cycles={store.cycles}
+          activeCycleId={store.activeCycleId}
         />
       )}
       {settingsOpen && (
         <SettingsForm
           settings={store.settings}
-          save={(settings) => setStore((s) => ({ ...s, settings }))}
+          save={(settings) => setStore((s) => updateSettings(s, settings))}
           close={() => setSettingsOpen(false)}
         />
       )}

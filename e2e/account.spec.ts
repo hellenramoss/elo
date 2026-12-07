@@ -38,6 +38,7 @@ test("real account lifecycle, private snapshots and revision conflicts", async (
   await page
     .getByRole("combobox", { name: "Intensidade", exact: true })
     .selectOption("mild");
+  await page.getByLabel("Valor gasto (R$)", { exact: true }).fill("25,50");
   await page
     .getByRole("button", { name: "Salvar registro", exact: true })
     .click();
@@ -86,6 +87,9 @@ test("real account lifecycle, private snapshots and revision conflicts", async (
       unauthorized: unauthorized.status,
       forged: forged.status,
       symptomSeverity: data.store.entries[0]?.fertility?.severity,
+      cost: data.store.entries[0]?.costCents,
+      cycle: data.store.entries[0]?.cycleId === data.store.activeCycleId,
+      version: data.store.version,
     };
   });
   expect(api).toEqual({
@@ -94,6 +98,9 @@ test("real account lifecycle, private snapshots and revision conflicts", async (
     unauthorized: 401,
     forged: 401,
     symptomSeverity: "mild",
+    cost: 2550,
+    cycle: true,
+    version: 3,
   });
   await page.getByRole("button", { name: "Consultar versão da conta" }).click();
   await expect(

@@ -349,9 +349,9 @@ export default function FertilityPanel({
         )}
         <p className="form-hint">
           Medidas informadas pela paciente; não são uma avaliação clínica. O
-          histórico ainda reúne os registros de todas as tentativas. Folículos
-          não são identificados individualmente entre exames. A cena 3D é
-          educativa e não muda conforme estas medidas.
+          histórico mostra apenas o ciclo em foco. Folículos não são
+          identificados individualmente entre exames. A cena 3D é educativa e
+          não muda conforme estas medidas.
         </p>
       </section>
     </>

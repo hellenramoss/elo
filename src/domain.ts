@@ -5,6 +5,14 @@ import {
   type CareTimer,
 } from "./care.js";
 import { fertilitySchema, type FertilityDetails } from "./fertility.js";
+import {
+  cycleSchema,
+  INITIAL_CYCLE_ID,
+  makeCycle,
+  treatmentFrom,
+  type TreatmentCycle,
+} from "./cycles.js";
+import { validCost } from "./money.js";
 export type Phase = "pre" | "pregnancy" | "baby";
 export type Stage =
   "preparation" | "stimulation" | "endometrium" | "transfer" | "waiting";
@@ -19,6 +27,8 @@ export type RecordEntry = {
   createdAt: string;
   care?: CareDetails;
   fertility?: FertilityDetails;
+  cycleId?: string;
+  costCents?: number;
 };
 export type Settings = {
   phase: Phase;
@@ -30,10 +40,12 @@ export type Settings = {
   betaDate?: string;
 };
 export type Store = {
-  version: 2;
+  version: 3;
   settings: Settings;
   entries: RecordEntry[];
   activeTimer: CareTimer | null;
+  cycles: TreatmentCycle[];
+  activeCycleId: string;
 };
 export const STORAGE_KEY = "elo.prototype.v1";
 export const phases: { id: Phase; label: string; subtitle: string }[] = [
@@ -53,7 +65,7 @@ export const stages: { id: Stage; label: string }[] = [
   { id: "waiting", label: "Espera pelo beta" },
 ];
 export const kinds: Record<Phase, string[]> = {
-  pre: ["Sintoma", "Medicamento", "Exame", "Consulta", "Humor"],
+  pre: ["Sintoma", "Medicamento", "Exame", "Consulta", "Humor", "Despesa"],
   pregnancy: [
     "Sintoma",
     "Medicamento",
@@ -61,6 +73,7 @@ export const kinds: Record<Phase, string[]> = {
     "Consulta",
     "Movimentos",
     "Humor",
+    "Despesa",
   ],
   baby: [
     "Mamada",
@@ -72,6 +85,7 @@ export const kinds: Record<Phase, string[]> = {
     "Crescimento",
     "Consulta",
     "Pós-parto",
+    "Despesa",
   ],
 };
 export function localDate(now = new Date()): string {
@@ -118,7 +132,7 @@ export function journeyLabel(settings: Settings, today = localDate()): string {
 }
 export function initialStore(): Store {
   return {
-    version: 2,
+    version: 3,
     settings: {
       phase: "pre",
       stage: "preparation",
@@ -130,6 +144,8 @@ export function initialStore(): Store {
     },
     entries: [],
     activeTimer: null,
+    cycles: [makeCycle(INITIAL_CYCLE_ID, "Primeiro ciclo")],
+    activeCycleId: INITIAL_CYCLE_ID,
   };
 }
 export function readStore(raw: string | null): Store {
@@ -138,7 +154,7 @@ export function readStore(raw: string | null): Store {
     const parsed = JSON.parse(raw);
     const s = parsed.settings;
     if (
-      ![1, 2].includes(parsed.version) ||
+      ![1, 2, 3].includes(parsed.version) ||
       !s ||
       !phases.some((p) => p.id === s.phase) ||
       !stages.some((t) => t.id === s.stage) ||
@@ -162,7 +178,7 @@ export function readStore(raw: string | null): Store {
         [e.note, e.detail, e.createdAt].every((v) => typeof v === "string"),
     );
     const normalizedEntries = entries.map((entry: RecordEntry) => {
-      const { care, fertility, ...base } = entry;
+      const { care, fertility, cycleId, costCents, ...base } = entry;
       const compatible =
         validCareDetails(care) &&
         base.phase === "baby" &&
@@ -180,13 +196,60 @@ export function readStore(raw: string | null): Store {
         ...base,
         ...(compatible ? { care } : {}),
         ...(validFertility ? { fertility: parsedFertility.data } : {}),
+        ...(typeof cycleId === "string" && base.phase === "pre"
+          ? { cycleId }
+          : {}),
+        ...(validCost(costCents) ? { costCents } : {}),
       };
     });
+    const cycles: TreatmentCycle[] =
+      parsed.version === 3 && Array.isArray(parsed.cycles)
+        ? parsed.cycles
+            .map((c: unknown) => cycleSchema.safeParse(c))
+            .filter((c: { success: boolean }) => c.success)
+            .map((c: { data: TreatmentCycle }) => c.data)
+        : [];
+    const uniqueCycles = cycles.filter(
+      (c, i) => cycles.findIndex((other) => other.id === c.id) === i,
+    );
+    if (parsed.version < 3 || uniqueCycles.length === 0)
+      uniqueCycles.push(
+        makeCycle(
+          INITIAL_CYCLE_ID,
+          normalizedEntries.some((e: RecordEntry) => e.phase === "pre")
+            ? "Histórico anterior"
+            : "Primeiro ciclo",
+          treatmentFrom(s),
+        ),
+      );
+    let orphanCycle: TreatmentCycle | undefined;
+    const assignedEntries = normalizedEntries.map((e: RecordEntry) => {
+      if (e.phase !== "pre") return e;
+      if (parsed.version < 3) return { ...e, cycleId: INITIAL_CYCLE_ID };
+      if (uniqueCycles.some((c) => c.id === e.cycleId)) return e;
+      if (!orphanCycle) {
+        orphanCycle =
+          uniqueCycles.find((c) => c.id === "cycle-recovered") ??
+          makeCycle("cycle-recovered", "Registros recuperados");
+        if (!uniqueCycles.some((c) => c.id === orphanCycle!.id))
+          uniqueCycles.push(orphanCycle);
+      }
+      return { ...e, cycleId: orphanCycle.id };
+    });
+    const selected =
+      uniqueCycles.find((c) => c.id === parsed.activeCycleId) ??
+      uniqueCycles[0];
     return {
-      version: 2,
-      settings: s,
-      entries: normalizedEntries,
+      version: 3,
+      settings: {
+        ...s,
+        ...selected.treatment,
+        betaDate: selected.treatment.betaDate,
+      },
+      entries: assignedEntries,
       activeTimer: validTimer(parsed.activeTimer) ? parsed.activeTimer : null,
+      cycles: uniqueCycles,
+      activeCycleId: selected.id,
     };
   } catch {
     return initialStore();

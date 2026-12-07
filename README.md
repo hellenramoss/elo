@@ -4,11 +4,13 @@ Conexão e cuidado em cada etapa: preparação e FIV, gravidez e cuidados após 
 
 Implementação original. Pregnancy+ e BabyNest são referências de produto; nenhum código, texto ou modelo desses aplicativos foi incorporado.
 
-## Versão atual — 0.4
+## Versão atual — 0.5
 
 Protótipo web responsivo em português, para validar a experiência no navegador do computador e do celular. **Não é ainda um aplicativo nativo nem um produto clínico pronto para uso.**
 
 - Três fases navegáveis, com mudança manual e histórico próprio.
+- Ciclos de FIV separados: nome, datas, situação, resultado informado, anotações, etapa, transferência e beta independentes. Exames, medicamentos e diário pertencem ao ciclo selecionado.
+- Valor opcional em reais em todos os tipos de registro, nas três fases; despesas avulsas, totais por ciclo/fase e total de FIV, categorias e exportação CSV. Campo vazio difere de custo zero.
 - Preparação/FIV: seleção de etapa, data de referência, idade do embrião e contagem dos dias após transferência.
 - Ultrassons de FIV com espessura endometrial e medidas dos folículos separadas por ovário; histórico tabular e gráfico de até oito medidas do endométrio.
 - Diário após a transferência com navegação por dia, sintomas por data/intensidade e data do beta cadastrada conforme orientação da clínica. Nenhum evento de implantação é presumido.
@@ -61,9 +63,11 @@ O cadastro/login usa a configuração existente do Neon. O ambiente inicial usa 
 
 Medicamentos são registros de prescrições externas; não há cálculo de dose, prescrição ou lembretes nesta versão. Mamadas e sono podem ser registrados manualmente ou com cronômetro. Os tempos usam o relógio do dispositivo; alterar esse relógio pode afetar a contagem. O protótipo é de uso em uma aba, sem coordenação entre abas simultâneas. Não há diagnóstico, avaliação de implantação, cálculo de probabilidade de gravidez ou transições automáticas.
 
-A biblioteca diária/semanal, agenda com notificações, modelos anatômicos por fase, múltiplos ciclos/crianças e compartilhamento com cuidadores são próximos marcos, não funcionalidades prontas. O conteúdo atual é introdutório e precisa de revisão médica e referências antes de uso real. As fontes tipográficas são carregadas do Google Fonts; a interface usa fontes locais de fallback quando offline. Não há funcionamento offline completo/PWA nesta entrega.
+A biblioteca diária/semanal, agenda com notificações, modelos anatômicos por fase, múltiplas crianças e compartilhamento com cuidadores são próximos marcos, não funcionalidades prontas. O conteúdo atual é introdutório e precisa de revisão médica e referências antes de uso real. As fontes tipográficas são carregadas do Google Fonts; a interface usa fontes locais de fallback quando offline. Não há funcionamento offline completo/PWA nesta entrega.
 
-O histórico de exames ainda reúne todas as tentativas; ciclos separados são uma próxima entrega. Medidas são transcritas pela paciente e não alteram a anatomia 3D. Listas vazias de folículos significam medidas não informadas, não ausência de folículos. O app não identifica um mesmo folículo entre exames nem classifica os valores como adequados/inadequados. O conteúdo D0 em diante é de organização e acolhimento, não um cronograma biológico individual ou previsão de gravidez. Registrar em um dia anterior usa a data selecionada.
+O histórico de exames considera apenas o ciclo em foco. Registros anteriores à versão 0.5 são preservados em “Histórico anterior”; a paciente pode editá-los e escolher o ciclo correto. Medidas são transcritas pela paciente e não alteram a anatomia 3D. Listas vazias de folículos significam medidas não informadas, não ausência de folículos. O app não identifica um mesmo folículo entre exames nem classifica os valores como adequados/inadequados. O conteúdo D0 em diante é de organização e acolhimento, não um cronograma biológico individual ou previsão de gravidez. Registrar em um dia anterior usa a data selecionada.
+
+Custos são armazenados em centavos inteiros e somam apenas valores informados. Não há cálculo de reembolso, parcelamento ou conversão de moedas. O valor deve representar o gasto daquele registro; não repita o preço de uma compra em cada administração do medicamento. O cronômetro cria um registro sem valor, que pode ser editado depois.
 
 ## Documentação
 

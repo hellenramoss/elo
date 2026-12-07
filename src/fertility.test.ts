@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { fertilitySchema, parseFollicles, waitContent } from "./fertility";
 import { initialStore, readStore } from "./domain";
+import { updateSettings } from "./cycles";
 import { snapshotSchema } from "./snapshot";
 const base = {
   id: "scan-1",
+  cycleId: "cycle-initial",
   phase: "pre",
   kind: "Exame",
   date: "2026-12-07",
@@ -39,8 +41,10 @@ describe("Fertility records", () => {
   });
   it("keeps structured exams and beta dates through storage and API validation", () => {
     const state = {
-      ...initialStore(),
-      settings: { ...initialStore().settings, betaDate: "2026-12-14" },
+      ...updateSettings(initialStore(), {
+        ...initialStore().settings,
+        betaDate: "2026-12-14",
+      }),
       entries: [
         {
           ...base,

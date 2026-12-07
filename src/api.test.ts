@@ -83,3 +83,25 @@ it("rejects invalid snapshots and missing revision before any write", async () =
   expect(res.status).toHaveBeenCalledWith(400);
   expect(mocks.query).not.toHaveBeenCalled();
 });
+it("migrates legacy account snapshots on read without writing or changing the revision", async () => {
+  const legacy = { ...initialStore(), version: 2 };
+  mocks.query.mockResolvedValue({
+    rows: [
+      { document: legacy, revision: 4, updated_at: "2026-12-07T12:00:00Z" },
+    ],
+  });
+  const res = response();
+  await handler(
+    {
+      method: "GET",
+      headers: { authorization: "Bearer test" },
+    } as VercelRequest,
+    res as unknown as VercelResponse,
+  );
+  expect(mocks.query).toHaveBeenCalledTimes(1);
+  expect(res.json).toHaveBeenCalledWith({
+    store: initialStore(),
+    revision: 4,
+    updatedAt: "2026-12-07T12:00:00Z",
+  });
+});

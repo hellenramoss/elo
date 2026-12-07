@@ -2021,3 +2021,184 @@ dialog::backdrop {
     min-width: 540px;
   }
 }
+
+.cycle-manager {
+  padding: 18px 22px;
+  margin: 0 0 22px;
+}
+.cycle-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cycle-picker > svg {
+  color: #91a17e;
+}
+.cycle-picker label {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.7px;
+  color: #8a987b;
+}
+.cycle-picker select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dfe4d3;
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: #f9faf4;
+  color: #617b55;
+  font-size: 12px;
+}
+.cycle-overview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid #e9ebdf;
+}
+.cycle-overview > span {
+  font-size: 10px;
+  line-height: 1.8;
+  color: #879477;
+}
+.cycle-overview > strong {
+  font-size: 13px;
+  font-weight: 550;
+  color: #718561;
+}
+.cycle-overview small {
+  font-size: 9px;
+  font-weight: 400;
+  color: #96a084;
+}
+.cycle-manager > .form-hint {
+  margin-top: 12px;
+}
+.expense-panel {
+  padding: 24px;
+  margin: 23px 0;
+}
+.expense-panel h2 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.expense-panel > .section-heading > svg {
+  color: #93a280;
+}
+.expense-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.expense-totals > div {
+  min-width: 0;
+  padding: 18px;
+  background: #f0f3e8;
+  border: 1px solid #e1e7d5;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.expense-totals span {
+  font-size: 10px;
+  color: #8b987d;
+}
+.expense-totals strong {
+  font:
+    normal 27px Georgia,
+    serif;
+  color: #647f55;
+  overflow-wrap: anywhere;
+}
+.expense-totals small {
+  font-size: 9px;
+  line-height: 1.7;
+  color: #99a18a;
+}
+.expense-categories {
+  padding: 0;
+  margin: 20px 0;
+  list-style: none;
+}
+.expense-categories li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 11px 3px;
+  border-bottom: 1px solid #ebeddf;
+  font-size: 11px;
+  color: #89977a;
+}
+.expense-categories strong {
+  font-weight: 500;
+  color: #6c835b;
+}
+.expense-actions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.expense-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.entry .record-cost {
+  color: #6f865d;
+  font-size: 12px;
+  font-weight: 550;
+}
+@media (max-width: 680px) {
+  .cycle-manager {
+    padding: 17px 15px;
+  }
+  .cycle-picker {
+    gap: 7px;
+  }
+  .cycle-picker > svg {
+    display: none;
+  }
+  .cycle-picker .button {
+    font-size: 9px;
+    padding: 10px;
+  }
+  .cycle-picker select {
+    font-size: 11px;
+    padding: 10px 8px;
+  }
+  .cycle-overview {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .expense-panel {
+    padding: 20px 15px;
+  }
+  .expense-panel h2 {
+    font-size: 23px;
+  }
+  .expense-totals {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .expense-totals > div {
+    padding: 16px;
+  }
+  .expense-totals strong {
+    font-size: 27px;
+  }
+  .expense-actions {
+    gap: 15px;
+  }
+}

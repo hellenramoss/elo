@@ -9,6 +9,7 @@ import {
 import { accountToken, type AccountUser } from "./auth";
 import { initialStore, readStore, STORAGE_KEY, type Store } from "./domain";
 import { snapshotSchema } from "./snapshot";
+import { mergeLocalRecords } from "./cycles";
 type Remote = {
   store: Store | null;
   revision: number;
@@ -117,13 +118,16 @@ export default function CloudPanel({
     setError(false);
     try {
       const current: Remote = await request();
-      if (current.store && !snapshotSchema.safeParse(current.store).success)
+      const parsed = current.store
+        ? snapshotSchema.safeParse(current.store)
+        : null;
+      if (parsed && !parsed.success)
         throw new Error(
           "A cópia da conta não tem um formato compatível. Seus dados locais foram mantidos.",
         );
       setRemote(current);
       remember(current.revision);
-      const next = current.store ?? initialStore();
+      const next = parsed?.success ? parsed.data : initialStore();
       restore(next);
       setSaved(JSON.stringify(next));
       setConfirm(false);
@@ -212,14 +216,7 @@ export default function CloudPanel({
           className="text-button guest-import"
           disabled={busy}
           onClick={() => {
-            const ids = new Set(store.entries.map((e) => e.id));
-            restore({
-              ...store,
-              entries: [
-                ...store.entries,
-                ...guest.entries.filter((e) => !ids.has(e.id)),
-              ],
-            });
+            restore(mergeLocalRecords(store, guest));
             setMessage(
               "Registros locais copiados para este espaço. Clique em Salvar na conta para enviá-los.",
             );
