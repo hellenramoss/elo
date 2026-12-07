@@ -3,7 +3,7 @@ import {
   validTimer,
   type CareDetails,
   type CareTimer,
-} from "./care";
+} from "./care.js";
 export type Phase = "pre" | "pregnancy" | "baby";
 export type Stage =
   "preparation" | "stimulation" | "endometrium" | "transfer" | "waiting";

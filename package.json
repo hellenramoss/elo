@@ -8,7 +8,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run src",
     "test:e2e": "playwright test",
-    "dev:api": "node --env-file=.env.local --import tsx scripts/api-dev.ts"
+    "dev:api": "node --env-file=.env.local --import tsx scripts/api-dev.ts",
+    "check:api": "tsc -p tsconfig.server.json && node --input-type=module -e \"import('./.server-build/api/state.js').then(() => console.log('API module loaded successfully'))\""
   },
   "keywords": [],
   "author": "",

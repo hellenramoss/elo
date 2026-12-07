@@ -1,4 +1,4 @@
-import type { RecordEntry } from "./domain";
+import type { RecordEntry } from "./domain.js";
 
 export type BreastSide = "left" | "right" | "both";
 export type CareDetails =

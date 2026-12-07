@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isDate } from "./domain";
+import { isDate } from "./domain.js";
 const date = z.string().refine(isDate);
 const dateOrEmpty = z.union([date, z.literal("")]);
 const positive = z.number().finite().positive();
