@@ -13,12 +13,20 @@ flowchart TD
 ```
 
 - `src/domain.ts`: tipos e regras independentes da interface; datas civis calculadas em UTC para evitar diferença em transições de horário de verão.
+- `src/care.ts`: campos estruturados de rotina, validação, contagem dos cronômetros, criação de registros e resumo diário.
+- `src/CareFields.tsx` e `src/CarePanel.tsx`: formulários e controles da rotina do bebê.
 - `src/content.ts`: conteúdo de apresentação separado da interface.
 - `src/Scene.tsx`: ciclo de vida do WebGL, controles, seleção e descarte de recursos.
 - `src/App.tsx`: navegação, formulários acessíveis com dialog nativo e persistência.
 - `src/domain.test.ts` e `e2e`: regras de contagem e fluxos reais de navegador.
 
 As datas iniciais ficam vazias. O aplicativo não inventa uma gravidez ou um ciclo, e a escolha de fase nunca é inferida a partir do calendário. Selecionar outra etapa de FIV limpa a data anterior para não reaproveitar uma âncora incorreta.
+
+O formato local atual é a versão 2. A chave `elo.prototype.v1` foi preservada para ler e migrar a versão anterior sem perder registros. A migração mantém textos legados, aceita somente campos estruturados compatíveis com o tipo do registro e descarta um cronômetro malformado sem apagar o diário. A exportação inclui o cronômetro em andamento. Não há importação nesta versão.
+
+O cronômetro armazena o instante de início, o tempo acumulado e o instante da última retomada. O intervalo atual é calculado a partir do relógio do dispositivo, sem depender da execução contínua de um intervalo do navegador. Pausas não entram na duração. Ao encerrar, a atualização insere o registro e remove o cronômetro ativo de uma só vez. O resumo diário agrupa pelo dia local de início, inclusive quando um sono cruza a meia-noite; não é um relatório das horas de sono dentro de um dia civil.
+
+O módulo de Three.js é carregado com importação dinâmica. A cena renderiza ao redimensionar, selecionar, girar e aproximar, sem um loop contínuo em repouso. A geometria atual permanece esquemática.
 
 ## Evolução proposta (não implementada)
 

@@ -26,8 +26,10 @@ Navegação, diário manual, datas, histórico local e primeira experiência 3D 
 
 ### Rotina e continuidade
 
+Implementado na versão 0.2: campos estruturados de alimentação, fralda e sono; cronômetro único persistente com pausa/retomada; resumo dos registros iniciados no dia; destaque e isolamento de estruturas no 3D. O histórico da versão 0.1 é preservado.
+
 - Linha do tempo de ciclos, anexos de exames e agenda com notificações.
-- Cronômetros de mamada/sono e campos estruturados por evento (volume, mama, dose prescrita/administrada, intensidade, duração).
+- Expandir os campos estruturados para outros eventos (dose prescrita/administrada, intensidade de sintomas, medidas e exames) e editar registros existentes.
 - Histórico individual por criança; gêmeos e compartilhamento com cuidadores.
 - Contas, backup e sincronização após desenho de proteção de dados.
 

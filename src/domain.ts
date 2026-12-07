@@ -1,3 +1,9 @@
+import {
+  validCareDetails,
+  validTimer,
+  type CareDetails,
+  type CareTimer,
+} from "./care";
 export type Phase = "pre" | "pregnancy" | "baby";
 export type Stage =
   "preparation" | "stimulation" | "endometrium" | "transfer" | "waiting";
@@ -10,6 +16,7 @@ export type RecordEntry = {
   note: string;
   detail: string;
   createdAt: string;
+  care?: CareDetails;
 };
 export type Settings = {
   phase: Phase;
@@ -19,7 +26,12 @@ export type Settings = {
   birthDate: string;
   embryoDay: 3 | 5 | 6;
 };
-export type Store = { version: 1; settings: Settings; entries: RecordEntry[] };
+export type Store = {
+  version: 2;
+  settings: Settings;
+  entries: RecordEntry[];
+  activeTimer: CareTimer | null;
+};
 export const STORAGE_KEY = "elo.prototype.v1";
 export const phases: { id: Phase; label: string; subtitle: string }[] = [
   { id: "pre", label: "Antes da gravidez", subtitle: "Preparação e FIV" },
@@ -103,7 +115,7 @@ export function journeyLabel(settings: Settings, today = localDate()): string {
 }
 export function initialStore(): Store {
   return {
-    version: 1,
+    version: 2,
     settings: {
       phase: "pre",
       stage: "preparation",
@@ -113,6 +125,7 @@ export function initialStore(): Store {
       embryoDay: 5,
     },
     entries: [],
+    activeTimer: null,
   };
 }
 export function readStore(raw: string | null): Store {
@@ -121,7 +134,7 @@ export function readStore(raw: string | null): Store {
     const parsed = JSON.parse(raw);
     const s = parsed.settings;
     if (
-      parsed.version !== 1 ||
+      ![1, 2].includes(parsed.version) ||
       !s ||
       !phases.some((p) => p.id === s.phase) ||
       !stages.some((t) => t.id === s.stage) ||
@@ -143,7 +156,22 @@ export function readStore(raw: string | null): Store {
         /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) &&
         [e.note, e.detail, e.createdAt].every((v) => typeof v === "string"),
     );
-    return { version: 1, settings: s, entries };
+    const normalizedEntries = entries.map((entry: RecordEntry) => {
+      const { care, ...base } = entry;
+      const compatible =
+        validCareDetails(care) &&
+        base.phase === "baby" &&
+        ((care.type === "feeding" && base.kind === "Mamada") ||
+          (care.type === "diaper" && base.kind === "Fralda") ||
+          (care.type === "sleep" && base.kind === "Sono"));
+      return compatible ? { ...base, care } : base;
+    });
+    return {
+      version: 2,
+      settings: s,
+      entries: normalizedEntries,
+      activeTimer: validTimer(parsed.activeTimer) ? parsed.activeTimer : null,
+    };
   } catch {
     return initialStore();
   }

@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Expand, RotateCcw, Move, Layers3 } from "lucide-react";
+import {
+  Expand,
+  RotateCcw,
+  Move,
+  Layers3,
+  Plus,
+  Minus,
+  RotateCw,
+  Focus,
+} from "lucide-react";
 import type { Phase, Stage } from "./domain";
 
 type Props = { phase: Phase; stage: Stage };
@@ -19,14 +28,25 @@ const descriptions: Record<string, string> = {
 export default function Scene({ phase, stage }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const reset = useRef<() => void>(() => {});
+  const updateSelection = useRef<(name: string, isolate: boolean) => void>(
+    () => {},
+  );
+  const zoom = useRef<(direction: number) => void>(() => {});
+  const rotate = useRef<() => void>(() => {});
   const [selected, setSelected] = useState(
     phase === "pre" ? "Útero" : "Visão geral",
   );
   const [available, setAvailable] = useState(true);
   const [cutaway, setCutaway] = useState(true);
+  const [isolated, setIsolated] = useState(false);
+  const selectStructure = (name: string) => {
+    if (name === "Endométrio") setCutaway(true);
+    setSelected(name);
+  };
 
   useEffect(() => {
     setSelected(phase === "pre" ? "Útero" : "Visão geral");
+    setIsolated(false);
   }, [phase]);
   useEffect(() => {
     const element = host.current;
@@ -54,7 +74,7 @@ export default function Scene({ phase, stage }: Props) {
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
     camera.position.set(0, 0.15, 8.5);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
+    controls.enableDamping = false;
     controls.enablePan = false;
     controls.minDistance = 5;
     controls.maxDistance = 12;
@@ -62,10 +82,24 @@ export default function Scene({ phase, stage }: Props) {
     controls.maxPolarAngle = 2.6;
     const home = () => {
       camera.position.set(0, 0.15, 8.5);
+      if (phase === "pre") group.rotation.set(0.08, -0.12, -0.04);
+      else group.rotation.set(0, 0, -0.25);
       controls.target.set(0, 0, 0);
       controls.update();
+      renderer.render(scene, camera);
     };
     reset.current = home;
+    zoom.current = (direction) => {
+      const offset = camera.position.clone().sub(controls.target);
+      const distance = THREE.MathUtils.clamp(
+        offset.length() * (direction > 0 ? 0.85 : 1.15),
+        controls.minDistance,
+        controls.maxDistance,
+      );
+      camera.position.copy(controls.target).add(offset.setLength(distance));
+      controls.update();
+      renderer.render(scene, camera);
+    };
     scene.add(new THREE.AmbientLight(0xfff3ea, 2.1));
     const light = new THREE.DirectionalLight(0xfff6ea, 3.2);
     light.position.set(-3, 5, 5);
@@ -88,6 +122,7 @@ export default function Scene({ phase, stage }: Props) {
     const pearl = material(0xf5dac5);
     const ovary = material(0xc59685);
     const meshes: THREE.Mesh[] = [];
+    const sourceMaterials = new Set<THREE.Material>();
     function add(
       geometry: THREE.BufferGeometry,
       mat: THREE.Material,
@@ -95,7 +130,8 @@ export default function Scene({ phase, stage }: Props) {
       pos = [0, 0, 0],
       scale = [1, 1, 1],
     ) {
-      const mesh = new THREE.Mesh(geometry, mat);
+      const mesh = new THREE.Mesh(geometry, mat.clone());
+      sourceMaterials.add(mat);
       mesh.position.set(...(pos as [number, number, number]));
       mesh.scale.set(...(scale as [number, number, number]));
       mesh.userData.structure = name;
@@ -284,6 +320,20 @@ export default function Scene({ phase, stage }: Props) {
       );
       group.rotation.z = -0.25;
     }
+    rotate.current = () => {
+      group.rotation.y += Math.PI / 8;
+      renderer.render(scene, camera);
+    };
+    updateSelection.current = (name, isolate) => {
+      for (const mesh of meshes) {
+        const active = mesh.userData.structure === name;
+        mesh.visible = !isolate || active;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        mat.emissive.setHex(active && phase === "pre" ? 0x68422a : 0);
+        mat.emissiveIntensity = active ? 0.18 : 0;
+      }
+      renderer.render(scene, camera);
+    };
     const raycaster = new THREE.Raycaster();
     let pointerStart = { x: 0, y: 0 };
     const down = (e: PointerEvent) => {
@@ -302,7 +352,9 @@ export default function Scene({ phase, stage }: Props) {
         ),
         camera,
       );
-      const hit = raycaster.intersectObjects(meshes)[0];
+      const hit = raycaster.intersectObjects(
+        meshes.filter((mesh) => mesh.visible),
+      )[0];
       if (hit) setSelected(hit.object.userData.structure);
     };
     renderer.domElement.addEventListener("pointerdown", down);
@@ -314,23 +366,19 @@ export default function Scene({ phase, stage }: Props) {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        renderer.render(scene, camera);
       }
     });
     observer.observe(element);
-    let frame = 0;
-    const animate = () => {
-      frame = requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    };
-    animate();
+    const render = () => renderer.render(scene, camera);
+    controls.addEventListener("change", render);
     const lost = (event: Event) => {
       event.preventDefault();
       setAvailable(false);
     };
     renderer.domElement.addEventListener("webglcontextlost", lost);
     return () => {
-      cancelAnimationFrame(frame);
+      controls.removeEventListener("change", render);
       observer.disconnect();
       controls.dispose();
       meshes.forEach((m) => m.geometry.dispose());
@@ -340,6 +388,7 @@ export default function Scene({ phase, stage }: Props) {
         ),
       );
       [rose, blush, inner, pearl, ovary].forEach((m) => materials.add(m));
+      sourceMaterials.forEach((m) => materials.add(m));
       materials.forEach((m) => m.dispose());
       renderer.domElement.removeEventListener("pointerdown", down);
       renderer.domElement.removeEventListener("pointerup", pick);
@@ -348,6 +397,9 @@ export default function Scene({ phase, stage }: Props) {
       renderer.domElement.remove();
     };
   }, [phase, stage, cutaway]);
+  useEffect(() => {
+    updateSelection.current(selected, isolated);
+  }, [selected, isolated, phase, stage, cutaway]);
 
   return (
     <section className="viewer" aria-label="Explorar em 3D">
@@ -379,8 +431,26 @@ export default function Scene({ phase, stage }: Props) {
         >
           <RotateCcw size={17} />
         </button>
+        <button
+          aria-label="Aproximar modelo 3D"
+          onClick={() => zoom.current(1)}
+        >
+          <Plus size={17} />
+        </button>
+        <button aria-label="Afastar modelo 3D" onClick={() => zoom.current(-1)}>
+          <Minus size={17} />
+        </button>
+        <button aria-label="Girar modelo 3D" onClick={() => rotate.current()}>
+          <RotateCw size={17} />
+        </button>
         {phase === "pre" && (
-          <button aria-pressed={cutaway} onClick={() => setCutaway((v) => !v)}>
+          <button
+            aria-pressed={cutaway}
+            onClick={() => {
+              if (cutaway && selected === "Endométrio") setSelected("Útero");
+              setCutaway((v) => !v);
+            }}
+          >
             <Layers3 size={16} /> {cutaway ? "Ocultar corte" : "Mostrar corte"}
           </button>
         )}
@@ -396,12 +466,26 @@ export default function Scene({ phase, stage }: Props) {
           <button
             key={name}
             aria-pressed={selected === name}
-            onClick={() => setSelected(name)}
+            onClick={() => selectStructure(name)}
           >
             {name}
           </button>
         ))}
       </div>
+      {phase === "pre" && (
+        <div className="isolate-control">
+          <button
+            className="text-button"
+            aria-pressed={isolated}
+            onClick={() => setIsolated((v) => !v)}
+          >
+            <Focus size={15} />
+            {isolated
+              ? "Mostrar todas as estruturas"
+              : "Isolar estrutura selecionada"}
+          </button>
+        </div>
+      )}
       <div className="structure-description" aria-live="polite">
         <Expand size={17} />
         <p>

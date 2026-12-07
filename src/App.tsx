@@ -2,6 +2,8 @@ import {
   useEffect,
   useRef,
   useState,
+  lazy,
+  Suspense,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -25,7 +27,15 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import Scene from "./Scene";
+const Scene = lazy(() => import("./Scene"));
+import CareFields, { careFromForm } from "./CareFields";
+import CarePanel from "./CarePanel";
+import {
+  careSummary,
+  timerRecord,
+  toggleTimer,
+  validCareDetails,
+} from "./care";
 import { content, stageInfo } from "./content";
 import {
   exportStore,
@@ -92,15 +102,20 @@ function RecordForm({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const care = phase === "baby" ? careFromForm(selected, data) : undefined;
+    if (care && !validCareDetails(care)) return;
     save({
       id: crypto.randomUUID(),
       phase,
       kind: selected,
       date: String(data.get("date")),
       time: String(data.get("time")),
-      detail: String(data.get("detail") || "").trim(),
+      detail: care
+        ? careSummary(care)
+        : String(data.get("detail") || "").trim(),
       note: String(data.get("note") || "").trim(),
       createdAt: new Date().toISOString(),
+      ...(care ? { care } : {}),
     });
     close();
   };
@@ -151,15 +166,19 @@ function RecordForm({
             />
           </label>
         </div>
-        <label>
-          Detalhes
-          <input
-            name="detail"
-            placeholder={placeholders[selected] || "O que aconteceu?"}
-            maxLength={240}
-            required
-          />
-        </label>
+        {phase === "baby" && ["Mamada", "Fralda", "Sono"].includes(selected) ? (
+          <CareFields key={selected} kind={selected} />
+        ) : (
+          <label>
+            Detalhes
+            <input
+              name="detail"
+              placeholder={placeholders[selected] || "O que aconteceu?"}
+              maxLength={240}
+              required
+            />
+          </label>
+        )}
         <label>
           Uma nota para lembrar <span>(opcional)</span>
           <textarea
@@ -235,6 +254,7 @@ function SettingsForm({
                   setDraft({
                     ...draft,
                     stage: e.target.value as Settings["stage"],
+                    reference: "",
                   })
                 }
               >
@@ -364,6 +384,37 @@ export default function App() {
   const addRecord = (entry: RecordEntry) => {
     setStore((s) => ({ ...s, entries: [...s.entries, entry] }));
     setNotice("Seu registro foi guardado.");
+  };
+  const startTimer = (kind: "Mamada" | "Sono", side: "left" | "right") => {
+    const stamp = new Date().toISOString();
+    setStore((s) =>
+      s.activeTimer
+        ? s
+        : {
+            ...s,
+            activeTimer: {
+              id: crypto.randomUUID(),
+              kind,
+              side,
+              startedAt: stamp,
+              runningSince: stamp,
+              elapsedMs: 0,
+            },
+          },
+    );
+  };
+  const finishTimer = () => {
+    setStore((s) => {
+      if (!s.activeTimer) return s;
+      const entry = timerRecord(s.activeTimer);
+      if (!entry) return s;
+      return {
+        ...s,
+        activeTimer: null,
+        entries: [...s.entries.filter((e) => e.id !== entry.id), entry],
+      };
+    });
+    setNotice("Tempo guardado no histórico do bebê.");
   };
   const download = () => {
     const url = URL.createObjectURL(
@@ -507,7 +558,7 @@ export default function App() {
           >
             <Settings2 size={19} /> Meu momento
           </button>
-          <span className="prototype-label">Elo · protótipo 0.1</span>
+          <span className="prototype-label">Elo · protótipo 0.2</span>
         </div>
       </aside>
       {menuOpen && (
@@ -598,6 +649,24 @@ export default function App() {
               de sair para evitar perdê-los.
             </div>
           )}
+          {store.activeTimer && (phase !== "baby" || panel !== "today") && (
+            <div className="timer-notice">
+              <span>
+                Há um cronômetro de{" "}
+                {store.activeTimer.kind.toLocaleLowerCase("pt-BR")}{" "}
+                {store.activeTimer.runningSince ? "em andamento" : "pausado"}.
+              </span>
+              <button
+                className="text-button"
+                onClick={() => {
+                  changePhase("baby");
+                  setPanel("today");
+                }}
+              >
+                Ver cronômetro <ArrowRight size={15} />
+              </button>
+            </div>
+          )}
           {panel === "history" ? (
             <section className="card history-card">
               <div className="section-heading">
@@ -630,9 +699,38 @@ export default function App() {
             </section>
           ) : (
             <>
+              {phase === "baby" && panel === "today" && (
+                <CarePanel
+                  timer={store.activeTimer}
+                  entries={store.entries}
+                  today={today}
+                  start={startTimer}
+                  toggle={() =>
+                    setStore((s) => ({
+                      ...s,
+                      activeTimer: s.activeTimer
+                        ? toggleTimer(s.activeTimer)
+                        : null,
+                    }))
+                  }
+                  finish={finishTimer}
+                  cancel={() => {
+                    setStore((s) => ({ ...s, activeTimer: null }));
+                    setNotice("Cronômetro descartado.");
+                  }}
+                />
+              )}
               <div className="main-grid">
                 <div className="visual-column">
-                  <Scene phase={phase} stage={stage} />
+                  <Suspense
+                    fallback={
+                      <div className="scene-loading" role="status">
+                        Preparando sua experiência 3D…
+                      </div>
+                    }
+                  >
+                    <Scene phase={phase} stage={stage} />
+                  </Suspense>
                   <div className="visual-caption">
                     <span className="caption-line" />
                     <span>
