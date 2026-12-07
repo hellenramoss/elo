@@ -106,6 +106,7 @@ test("structured feeding, diaper and sleep records with persistent paused timer"
   await page.reload();
   await expect(page.locator(".entry")).toHaveCount(4);
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("canvas")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -114,6 +115,7 @@ test("structured feeding, diaper and sleep records with persistent paused timer"
   await page.screenshot({
     path: "test-results/elo-care-mobile.png",
     fullPage: true,
+    animations: "disabled",
   });
 });
 test("keyboard controls isolate structures and reveal a hidden endometrium", async ({
