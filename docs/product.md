@@ -13,9 +13,11 @@
 ## Entregas
 
 ### 0.1 — executável neste repositório
+
 Navegação, diário manual, datas, histórico local e primeira experiência 3D esquemática. Serve para avaliar linguagem visual e interações com dados fictícios.
 
 ### Próximo marco — núcleo visual e conteúdo
+
 - Revisão clínica do roteiro visual de útero, endométrio, ovários e embrião.
 - Substituir formas geométricas por arquivos anatômicos GLB próprios/licenciados.
 - Biblioteca de conteúdos por fase, dia e semana com fontes e responsável pela revisão.
@@ -23,12 +25,14 @@ Navegação, diário manual, datas, histórico local e primeira experiência 3D 
 - Ensaios de usabilidade no celular, inclusive exploração 3D com uma mão.
 
 ### Rotina e continuidade
+
 - Linha do tempo de ciclos, anexos de exames e agenda com notificações.
 - Cronômetros de mamada/sono e campos estruturados por evento (volume, mama, dose prescrita/administrada, intensidade, duração).
 - Histórico individual por criança; gêmeos e compartilhamento com cuidadores.
 - Contas, backup e sincronização após desenho de proteção de dados.
 
 ### Integração opcional com clínicas
+
 - Convites, consentimento específico e revogável, autorização por função e auditoria.
 - Protocolos enviados pela equipe e identificação clara da origem das informações.
 - Compartilhamento de registros selecionados pela paciente.
